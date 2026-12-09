@@ -22,7 +22,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 	}
 
 	if (!env.VISITOR_KV) {
-		return json({ total: 0, countries: [], cities: [] }, 200, request);
+		return json({ total: 0, withheld: 0, countries: [], cities: [] }, 200, request);
 	}
 
 	const agg = await readAgg(env.VISITOR_KV, env.VISITOR_COUNT_EPOCH ?? '');
@@ -31,5 +31,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 		.sort((a, b) => b.count - a.count);
 	const cities = Object.values(agg.byCityKey).sort((a, b) => b.count - a.count);
 
-	return json({ total: agg.total, countries, cities }, 200, request);
+	return json({ total: agg.total, withheld: agg.withheld ?? 0, countries, cities }, 200, request);
 };
