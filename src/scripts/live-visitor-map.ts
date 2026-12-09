@@ -61,9 +61,17 @@ export function bootLiveVisitorMap(root: HTMLElement): () => void {
 	async function recordVisit() {
 		if (!shouldRecordVisit()) return;
 		try {
+			/* The server compares this with the IP's time zone to spot VPNs and relays; it isn't stored. */
+			let tz = '';
+			try {
+				tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+			} catch {
+				/* Very old browser: the server places the visit as before. */
+			}
 			const r = await fetch(apiUrl(apiBase, '/api/visit'), {
 				method: 'POST',
 				credentials: 'same-origin',
+				body: JSON.stringify({ tz }),
 			});
 			if (r.ok) markVisitRecorded();
 		} catch {

@@ -1,6 +1,7 @@
 import { readAgg, writeAgg } from '../_shared/agg';
 import { corsOptions, forbidCrossOrigin, json } from '../_shared/cors';
 import { shouldRecordVisitRequest, visitorDayHash } from '../_shared/visit-filter';
+import { classifyPlace, parseBrowserTz } from '../_shared/visit-place';
 
 interface Env {
 	VISITOR_KV: KVNamespace;
@@ -46,17 +47,43 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		return json({ ok: true, recorded: false, reason: 'no-geo' }, 200, request);
 	}
 
-	const cityRaw = cf?.city;
-	const city =
-		typeof cityRaw === 'string' && cityRaw.length > 0 && cityRaw.toLowerCase() !== 'null'
-			? cityRaw
-			: undefined;
+	/*
+	 * The page sends its own time zone so a visit through a VPN or relay can be
+	 * told apart from one where the IP location is right. Compared only, never
+	 * stored. Older cached pages send no body; they are placed as before.
+	 */
+	let browserTz: string | null = null;
+	try {
+		/* The real body is ~40 bytes; don't read anything big from a public endpoint. */
+		const length = Number(request.headers.get('Content-Length') ?? '0');
+		if (length > 0 && length <= 512) {
+			browserTz = parseBrowserTz((JSON.parse(await request.text()) as { tz?: unknown }).tz);
+		}
+	} catch {
+		/* No or malformed body: no time zone to compare. */
+	}
+	const place = classifyPlace({
+		ipTz: typeof cf?.timezone === 'string' ? cf.timezone : null,
+		browserTz,
+		asOrganization: typeof cf?.asOrganization === 'string' ? cf.asOrganization : null,
+	});
+
+	const agg = await readAgg(env.VISITOR_KV, epoch);
+	agg.total += 1;
+
+	if (place.precision === 'withheld') {
+		agg.withheld = (agg.withheld ?? 0) + 1;
+		await writeAgg(env.VISITOR_KV, agg);
+		return json({ ok: true, recorded: true, place: place.precision, why: place.why }, 200, request);
+	}
+
+	agg.byCountry[country] = (agg.byCountry[country] ?? 0) + 1;
+
+	const clean = (raw: unknown): string | undefined =>
+		typeof raw === 'string' && raw.length > 0 && raw.toLowerCase() !== 'null' ? raw : undefined;
 	/* State / province when Cloudflare has it (e.g. "California"). */
-	const regionRaw = cf?.region;
-	const region =
-		typeof regionRaw === 'string' && regionRaw.length > 0 && regionRaw.toLowerCase() !== 'null'
-			? regionRaw
-			: undefined;
+	const region = place.precision === 'country' ? undefined : clean(cf?.region);
+	const city = place.precision === 'city' ? clean(cf?.city) : undefined;
 
 	/*
 	 * Coarse coordinates so a pin lands on the actual region rather than the
@@ -67,15 +94,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 		const n = typeof raw === 'string' ? Number.parseFloat(raw) : typeof raw === 'number' ? raw : NaN;
 		return Number.isFinite(n) ? Math.round(n * 10) / 10 : undefined;
 	};
-	const lat = coord(cf?.latitude);
-	const lng = coord(cf?.longitude);
+	const lat = region ? coord(cf?.latitude) : undefined;
+	const lng = region ? coord(cf?.longitude) : undefined;
 	const coords = lat !== undefined && lng !== undefined ? { lat, lng } : {};
 
-	const agg = await readAgg(env.VISITOR_KV, epoch);
-	agg.total += 1;
-	agg.byCountry[country] = (agg.byCountry[country] ?? 0) + 1;
-	/* Prefer city+region rows; if we only got a region, still tally it for hover labels. */
-	const cityKey = city ? `${country}|${city}` : region ? `${country}|__region__:${region}` : null;
+	/*
+	 * City rows are keyed with their region so Portland, Oregon and Portland,
+	 * Maine stay apart. Rows recorded before this (keyed country|city) are left
+	 * as they are. A region-only row covers visits whose city wasn't trusted.
+	 */
+	const cityKey = city
+		? `${country}|${region ?? ''}|${city}`
+		: region
+			? `${country}|__region__:${region}`
+			: null;
 	if (cityKey) {
 		const cur = agg.byCityKey[cityKey];
 		if (cur) {
@@ -89,10 +121,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 				city: city ?? region ?? '',
 				count: 1,
 				...(region ? { region } : {}),
+				...(city ? {} : { approx: true }),
 				...coords,
 			};
 		}
 	}
 	await writeAgg(env.VISITOR_KV, agg);
-	return json({ ok: true, recorded: true }, 200, request);
+	return json({ ok: true, recorded: true, place: place.precision, why: place.why }, 200, request);
 };
