@@ -330,6 +330,10 @@ html[data-theme='beach'] #site-shell :is(#main-content, [data-site-footer]) {
 	font-size: calc(var(--copy-size) * var(--reader-scale));
 }
 
+html[data-theme='beach'] #site-shell #main-content .home-hero-desc {
+	font-size: calc(1.125rem * var(--reader-scale));
+}
+
 html[data-theme='beach'] body {
 	text-shadow:
 		0 1px 2px rgb(4 24 48 / 0.45),
@@ -1199,6 +1203,13 @@ html[data-theme='universe'] #sun-text {
 
 .home-hero-desc {
 	max-width: 40rem;
+	font-size: calc(1.125rem * var(--reader-scale));
+}
+
+@media (min-width: 768px) {
+	.home-hero-desc {
+		font-size: calc(1.25rem * var(--reader-scale));
+	}
 }
 
 .home-hero-side-col [data-hero-copy] {
@@ -1287,7 +1298,7 @@ html[data-theme='beach'] #planet-label {
 	}
 
 	html[data-theme='beach'] #site-shell #main-content .home-hero-side-col .home-hero-desc {
-		font-size: calc(var(--copy-size) * var(--reader-scale));
+		font-size: calc(clamp(1.1rem, 1.35vw, 1.4rem) * 1.1 * var(--reader-scale));
 		line-height: 1.55;
 	}
 }
@@ -2490,8 +2501,8 @@ html[data-theme='portfolio'] .blog-prose blockquote {
 	background: color-mix(in srgb, var(--pf-accent-2) 7%, transparent);
 }
 
-/* Homepage About copy uses the shared body size in every theme. */
+/* Homepage About copy stays larger than the shared body size. */
 #site-shell #main-content [data-home-about] p {
-	font-size: calc(var(--copy-size) * var(--reader-scale));
+	font-size: calc(1.2rem * var(--reader-scale));
 }
 

@@ -432,7 +432,7 @@ a:is(:hover, :focus-visible) .pfh-arrow {
 	margin: 0;
 	max-width: 48ch;
 	font-family: var(--font-sans);
-	font-size: calc(var(--copy-size) * var(--reader-scale, var(--reader-text-scale, 1)));
+	font-size: calc(1.2rem * var(--reader-scale, var(--reader-text-scale, 1)));
 	line-height: 1.65;
 	text-wrap: pretty;
 }
