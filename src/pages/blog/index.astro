@@ -12,7 +12,7 @@ const showCategories = hasNamedCategories(categories);
 	<div class="page-list-shell page-list-shell--blog">
 		<div data-reveal-stagger class="page-list-header">
 			<h1
-				class="text-4xl font-semibold tracking-tight md:text-5xl"
+				class="blog-index-title font-semibold tracking-tight"
 				style="font-family: var(--font-display)"
 				data-reveal-child
 			>
@@ -20,7 +20,7 @@ const showCategories = hasNamedCategories(categories);
 			</h1>
 			<div class="mt-2 h-0.5 w-12 rounded-full bg-[var(--color-amber)]" data-reveal-child></div>
 			{showCategories && (
-				<nav aria-label="Blog categories" class="mt-6 flex flex-wrap gap-2" data-reveal-child>
+				<nav aria-label="Blog categories" class="mt-4 flex flex-wrap gap-2" data-reveal-child>
 					{categories.map((category) => (
 						<a
 							href={`#${category.id || 'other'}`}
@@ -57,29 +57,29 @@ const showCategories = hasNamedCategories(categories);
 						{category.posts.map((post: BlogPost) => (
 							<a
 								href={post.href}
-								class="blog-list-card group block py-8 transition-colors first:pt-0"
+								class="blog-list-card group block transition-colors"
 								data-reveal-child
 								data-spatial
 							>
 								<div class="flex items-baseline justify-between gap-4">
 									<h3
-										class="text-2xl font-semibold text-[var(--page-fg)] transition-colors fine-group-hover:text-[var(--color-amber)] md:text-[1.75rem]"
+										class="blog-list-card__title font-semibold text-[var(--page-fg)] transition-colors fine-group-hover:text-[var(--color-amber)]"
 										style="font-family: var(--font-display)"
 									>
 										{post.entry.data.title}
 									</h3>
-									<span class="shrink-0 text-sm tracking-wide text-[var(--page-muted)]">
+									<span class="blog-list-card__meta shrink-0 tracking-wide text-[var(--page-muted)]">
 										{post.minutes} min
 									</span>
 								</div>
-								<p class="post-date mt-1 text-sm uppercase tracking-wider text-[var(--page-muted)]">
+								<p class="post-date blog-list-card__date mt-1 uppercase tracking-wider text-[var(--page-muted)]">
 									{post.entry.data.date.toLocaleDateString('en-US', {
 										year: 'numeric',
 										month: 'long',
 										day: 'numeric',
 									})}
 								</p>
-								<p class="mt-3 line-clamp-2 text-lg leading-relaxed text-[var(--page-muted)] transition-colors fine-group-hover:text-[var(--page-fg)]">
+								<p class="blog-list-card__excerpt mt-2 line-clamp-2 text-[var(--page-muted)] transition-colors fine-group-hover:text-[var(--page-fg)]">
 									{post.excerpt}
 								</p>
 							</a>

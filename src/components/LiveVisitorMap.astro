@@ -25,8 +25,7 @@ const apiBase = (import.meta.env.PUBLIC_VISITOR_API_BASE ?? '').replace(/\/$/, '
 				Visitors
 			</span>
 			<span class="visitor-reach__total">
-				<span class="visitor-reach__total-label">Total</span>
-				<span class="visitor-reach__total-value" data-visitor-total>—</span>
+				<span class="visitor-reach__total-value" data-visitor-total aria-label="Visitor count">—</span>
 			</span>
 		</div>
 
@@ -107,23 +106,22 @@ const apiBase = (import.meta.env.PUBLIC_VISITOR_API_BASE ?? '').replace(/\/$/, '
 	}
 
 	.visitor-reach__total {
-		display: inline-flex;
-		align-items: baseline;
-		gap: 0.5rem;
-	}
-
-	.visitor-reach__total-label {
-		font-size: 9px;
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
-		color: var(--page-muted);
+		display: flex;
+		margin-left: auto;
+		align-items: center;
+		justify-content: flex-end;
+		min-width: 2.5rem;
+		text-align: right;
 	}
 
 	.visitor-reach__total-value {
+		display: block;
 		font-family: var(--font-mono, ui-monospace, monospace);
-		font-size: 1.5rem;
+		font-size: 1.75rem;
 		font-weight: 600;
+		line-height: 1;
 		font-variant-numeric: tabular-nums;
+		text-align: right;
 		color: var(--color-amber);
 	}
 
