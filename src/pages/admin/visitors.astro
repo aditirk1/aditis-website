@@ -40,6 +40,7 @@ const apiBase = (import.meta.env.PUBLIC_VISITOR_API_BASE ?? '').replace(/\/$/, '
 		<div class="mb-6">
 			<p class="mb-1 text-xs uppercase tracking-wider text-[var(--page-muted)]">All-time visits</p>
 			<p id="admin-stats-total" class="text-3xl font-semibold tabular-nums text-[var(--color-amber)]">—</p>
+			<p id="admin-stats-withheld" class="mt-2 hidden max-w-xl text-sm text-[var(--page-muted)]"></p>
 		</div>
 
 		<div class="grid gap-10 lg:grid-cols-2">
@@ -64,7 +65,7 @@ const apiBase = (import.meta.env.PUBLIC_VISITOR_API_BASE ?? '').replace(/\/$/, '
 					<table class="w-full min-w-[280px] text-left text-sm">
 						<thead class="border-b border-[color-mix(in_srgb,var(--color-amber)_20%,transparent)] text-xs uppercase tracking-wider text-[var(--page-muted)]">
 							<tr>
-								<th class="px-3 py-2">City</th>
+								<th class="px-3 py-2">City or state</th>
 								<th class="px-3 py-2">Country</th>
 								<th class="px-3 py-2 text-right">Visits</th>
 							</tr>
@@ -83,6 +84,7 @@ const apiBase = (import.meta.env.PUBLIC_VISITOR_API_BASE ?? '').replace(/\/$/, '
 	const totalEl = document.getElementById('admin-stats-total');
 	const countriesEl = document.getElementById('admin-stats-countries');
 	const citiesEl = document.getElementById('admin-stats-cities');
+	const withheldEl = document.getElementById('admin-stats-withheld');
 
 	function apiUrl(base: string, path: string): string {
 		const b = base.replace(/\/$/, '');
@@ -132,7 +134,7 @@ const apiBase = (import.meta.env.PUBLIC_VISITOR_API_BASE ?? '').replace(/\/$/, '
 
 	function appendCityRows(
 		tbody: HTMLElement,
-		rows: { city: string; country: string; count: number }[],
+		rows: { city: string; country: string; count: number; region?: string; approx?: boolean }[],
 	) {
 		clearTable(tbody);
 		if (!rows.length) {
@@ -148,7 +150,14 @@ const apiBase = (import.meta.env.PUBLIC_VISITOR_API_BASE ?? '').replace(/\/$/, '
 			tr.className = 'border-b border-[color-mix(in_srgb,var(--color-amber)_10%,transparent)]';
 			const cityTd = document.createElement('td');
 			cityTd.className = 'px-3 py-2';
-			cityTd.textContent = String(row.city ?? '');
+			/*
+			 * Approx rows are a whole state: the visitor's network (relay, VPN, mobile
+			 * carrier) is known to report the wrong city, so none was recorded.
+			 */
+			const place = String(row.city ?? '');
+			const region = row.region && row.region !== place ? `, ${row.region}` : '';
+			cityTd.textContent = row.approx ? `${place} (state only)` : `${place}${region}`;
+			if (row.approx) cityTd.classList.add('text-[var(--page-muted)]');
 			const countryTd = document.createElement('td');
 			countryTd.className = 'px-3 py-2 font-mono';
 			countryTd.textContent = String(row.country ?? '');
@@ -191,11 +200,19 @@ const apiBase = (import.meta.env.PUBLIC_VISITOR_API_BASE ?? '').replace(/\/$/, '
 
 			const d = (await r.json()) as {
 				total: number;
+				withheld?: number;
 				countries: { code: string; count: number }[];
-				cities: { city: string; country: string; count: number }[];
+				cities: { city: string; country: string; count: number; region?: string; approx?: boolean }[];
 			};
 
 			totalEl.textContent = String(d.total ?? 0);
+			if (withheldEl) {
+				const n = d.withheld ?? 0;
+				withheldEl.textContent = n
+					? `${n} of these had no reliable location (the visitor's clock and IP were in different parts of the world, usually a VPN), so they count in the total but not by country or city.`
+					: '';
+				withheldEl.classList.toggle('hidden', !n);
+			}
 			appendCountryRows(countriesEl, d.countries ?? []);
 			appendCityRows(citiesEl, d.cities ?? []);
 		} catch {

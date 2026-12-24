@@ -8,8 +8,26 @@ export interface VisitorAgg {
 	 */
 	byCityKey: Record<
 		string,
-		{ country: string; city: string; count: number; region?: string; lat?: number; lng?: number }
+		{
+			country: string;
+			city: string;
+			count: number;
+			region?: string;
+			lat?: number;
+			lng?: number;
+			/**
+			 * True for a state/province row: the network was one that mislocates
+			 * cities (relay, VPN, host, mobile carrier), so no city was recorded.
+			 */
+			approx?: boolean;
+		}
 	>;
+	/**
+	 * Visits counted in `total` with no place at all, because the browser's
+	 * clock put the visitor in a different part of the world from their IP
+	 * (in practice a VPN or relay abroad). See visit-place.ts.
+	 */
+	withheld?: number;
 	/** Counter generation — see readAgg. */
 	epoch?: string;
 }
@@ -41,6 +59,7 @@ export async function readAgg(kv: KVNamespace, epoch = ''): Promise<VisitorAgg> 
 		total: Number(o.total) || 0,
 		byCountry: (o.byCountry as Record<string, number>) ?? {},
 		byCityKey: (o.byCityKey as VisitorAgg['byCityKey']) ?? {},
+		withheld: Number(o.withheld) || 0,
 		epoch,
 	};
 }
