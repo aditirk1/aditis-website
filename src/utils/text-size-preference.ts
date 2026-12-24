@@ -1,7 +1,9 @@
 export const TEXT_SCALE_KEY = 'aditi-text-scale';
+const TEXT_SCALE_VERSION_KEY = 'aditi-text-scale-v';
+const TEXT_SCALE_VERSION = '2';
 
-/** Default is 10% larger than the original body copy size. */
-export const TEXT_SCALE_DEFAULT = 1.1;
+/** Default matches the shared body copy size. Larger steps stay on the text-size control. */
+export const TEXT_SCALE_DEFAULT = 1;
 
 export const TEXT_SCALE_STEPS = [0.95, 1, 1.1, 1.2, 1.25, 1.3] as const;
 
@@ -27,6 +29,11 @@ export function snapTextScale(value: number): TextScaleStep {
 
 export function readStoredTextScale(): TextScaleStep | null {
 	try {
+		if (localStorage.getItem(TEXT_SCALE_VERSION_KEY) !== TEXT_SCALE_VERSION) {
+			localStorage.removeItem(TEXT_SCALE_KEY);
+			localStorage.setItem(TEXT_SCALE_VERSION_KEY, TEXT_SCALE_VERSION);
+			return null;
+		}
 		const raw = localStorage.getItem(TEXT_SCALE_KEY);
 		if (raw === null) return null;
 		const parsed = parseFloat(raw);
@@ -46,6 +53,7 @@ export function applyTextScale(scale: TextScaleStep): void {
 	document.documentElement.style.setProperty('--reader-text-scale', String(snapped));
 	try {
 		localStorage.setItem(TEXT_SCALE_KEY, String(snapped));
+		localStorage.setItem(TEXT_SCALE_VERSION_KEY, TEXT_SCALE_VERSION);
 	} catch {
 		/* ignore */
 	}

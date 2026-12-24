@@ -74,7 +74,7 @@ const firstTagline = taglines[0] ?? '';
 				{firstTagline}
 			</p>
 			<p
-				class="home-hero-extra home-hero-desc mt-6 text-pretty text-lg leading-relaxed text-[var(--page-muted)] md:text-xl"
+				class="home-hero-extra home-hero-desc mt-6 text-pretty leading-relaxed text-[var(--page-muted)]"
 				data-reveal-child
 			>
 				{home.hero_description}
@@ -104,7 +104,7 @@ const firstTagline = taglines[0] ?? '';
 			home.about_paragraphs.map((paragraph, i) => (
 				<p
 					class:list={[
-						'text-lg leading-relaxed text-[var(--page-muted)]',
+						'leading-relaxed text-[var(--page-muted)]',
 						i === 0 ? 'mt-6' : 'mt-4',
 					]}
 					data-reveal-child
